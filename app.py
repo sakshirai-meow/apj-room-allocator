@@ -262,7 +262,7 @@ def admin_requests():
     cursor = connection.cursor()
 
     query = """
-    SELECT user_id, full_name, username, email, class
+    SELECT user_id, full_name, username, email, `class`
     FROM users
     WHERE role = 'USER'
     ORDER BY user_id DESC

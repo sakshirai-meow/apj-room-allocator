@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage CR Users | APJ Room Allocator</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body class="admin-users-page">
+
+    <nav class="admin-users-nav">
+        <div>
+            <span class="admin-users-brand">APJ ROOM ALLOCATOR</span>
+            <small>ADMIN PANEL</small>
+        </div>
+
+        <div class="admin-users-nav-links">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+    </nav>
+
+    <main class="admin-users-container">
+
+        <div class="admin-users-heading">
+            <div>
+                <span class="admin-users-label">ADMINISTRATION</span>
+                <h1>CR User Management</h1>
+                <p>View and manage approved Class Representative accounts.</p>
+            </div>
+
+            <div class="admin-users-count">
+                <strong>{{ users|length }}</strong>
+                <span>Approved CRs</span>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="admin-users-flash">
+                    {% for message in messages %}
+                        <p>{{ message }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if users %}
+
+            <div class="cr-users-grid">
+
+                {% for user in users %}
+
+                    <div class="cr-user-card">
+
+                        <div class="cr-user-header">
+                            <div class="cr-user-avatar">
+                                {{ (user[1] or user[2])[0]|upper }}
+                            </div>
+
+                            <div class="cr-user-title">
+                                <h3>{{ user[1] or user[2] }}</h3>
+                                <span>@{{ user[2] }}</span>
+                            </div>
+
+                            <span class="cr-approved-badge">Approved</span>
+                        </div>
+
+                        <div class="cr-user-details">
+
+                            <div class="cr-detail-row">
+                                <span>Email</span>
+                                <strong>{{ user[3] or "Not provided" }}</strong>
+                            </div>
+
+                            <div class="cr-detail-row">
+                                <span>Class</span>
+                                <strong>{{ user[4] or "Not specified" }}</strong>
+                            </div>
+
+                            <div class="cr-detail-row">
+                                <span>Account ID</span>
+                                <strong>#{{ user[0] }}</strong>
+                            </div>
+
+                        </div>
+
+                        <form
+                            action="{{ url_for('delete_user') }}"
+                            method="POST"
+                            onsubmit="return confirm('Are you sure you want to delete this CR account?');"
+                        >
+                            <input
+                                type="hidden"
+                                name="user_id"
+                                value="{{ user[0] }}"
+                            >
+
+                            <button type="submit" class="cr-delete-button">
+                                Delete CR Account
+                            </button>
+                        </form>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="cr-users-empty">
+                <div class="empty-users-icon">♙</div>
+                <h2>No approved CR accounts</h2>
+                <p>Approved Class Representatives will appear here.</p>
+            </div>
+
+        {% endif %}
+
+        <a href="{{ url_for('admin_dashboard') }}" class="admin-users-back">
+            ← Back to Dashboard
+        </a>
+
+    </main>
+
+</body>
+</html>

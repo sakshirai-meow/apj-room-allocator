@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>New CR Requests | Room Allocator</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body class="admin-requests-page">
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <div class="brand-icon">RA</div>
+            <div>
+                <span class="brand-name">Room Allocator</span>
+                <span class="brand-subtitle">NSUT CAMPUS</span>
+            </div>
+        </div>
+
+        <div class="nav-links">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('logout') }}" class="nav-login">Logout</a>
+        </div>
+    </nav>
+
+    <main class="admin-requests-container">
+
+        <div class="admin-page-heading">
+            <span class="section-label">ADMINISTRATION</span>
+            <h1>New CR Requests</h1>
+            <p>Review applications and manage Class Representative access.</p>
+        </div>
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-container">
+                    {% for message in messages %}
+                        <div class="flash-message">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="requests-heading">
+            <h2>Pending Applications</h2>
+            <span class="request-count">
+                {{ requests|length }} Pending
+            </span>
+        </div>
+
+        {% if requests %}
+
+            <div class="admin-requests-grid">
+
+                {% for applicant in requests %}
+
+                    <div class="admin-request-card">
+
+                        <div class="request-card-header">
+                            <div class="applicant-avatar">
+                                {{ applicant[1][0]|upper if applicant[1] else '?' }}
+                            </div>
+
+                            <div>
+                                <h3>{{ applicant[1] }}</h3>
+                                <span class="pending-status">
+                                    Pending Approval
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="applicant-information">
+
+                            <div class="info-row">
+                                <span>Username</span>
+                                <strong>{{ applicant[2] }}</strong>
+                            </div>
+
+                            <div class="info-row">
+                                <span>Email</span>
+                                <strong>{{ applicant[3] or 'Not provided' }}</strong>
+                            </div>
+
+                            <div class="info-row">
+                                <span>Class</span>
+                                <strong>{{ applicant[4] or 'Not provided' }}</strong>
+                            </div>
+
+                        </div>
+
+                        <div class="request-buttons">
+
+                            <form action="{{ url_for('approve_request') }}"
+                                  method="POST">
+
+                                <input type="hidden"
+                                       name="user_id"
+                                       value="{{ applicant[0] }}">
+
+                                <button type="submit" class="approve-button">
+                                    Approve
+                                </button>
+
+                            </form>
+
+                            <form action="{{ url_for('reject_request') }}"
+                                  method="POST"
+                                  onsubmit="return confirm('Are you sure you want to reject this application?');">
+
+                                <input type="hidden"
+                                       name="user_id"
+                                       value="{{ applicant[0] }}">
+
+                                <button type="submit" class="reject-button">
+                                    Reject
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="no-requests">
+                <div class="empty-icon">✓</div>
+                <h2>All caught up!</h2>
+                <p>There are currently no pending CR applications.</p>
+            </div>
+
+        {% endif %}
+
+        <a href="{{ url_for('admin_dashboard') }}" class="back-dashboard">
+            ← Back to Dashboard
+        </a>
+
+    </main>
+
+</body>
+</html>
