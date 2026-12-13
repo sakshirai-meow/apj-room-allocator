@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, flash
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from flask_mail import Mail, Message
 import mysql.connector
 from class_management import check_availability, book_slot, cancel_booking, get_confirmed_bookings, cancel_class, get_room_schedule, get_cancelled_classes, reinstate_class
@@ -183,6 +183,81 @@ def login():
             flash("Invalid username or password.")
 
     return render_template("login.html")
+
+
+@app.route("/request-cr-access", methods=["GET", "POST"])
+def request_cr_access():
+
+    if request.method == "POST":
+
+        full_name = request.form["full_name"].strip()
+        username = request.form["username"].strip()
+        email = request.form["email"].strip()
+        class_name = request.form["class"].strip()
+        password = request.form["password"]
+        confirm_password = request.form["confirm_password"]
+
+        if password != confirm_password:
+            flash("Passwords do not match.")
+            return redirect(url_for("request_cr_access"))
+
+        if len(password) < 8:
+            flash("Password must contain at least 8 characters.")
+            return redirect(url_for("request_cr_access"))
+
+        connection = mysql.connector.connect(
+            host=os.getenv("DB_HOST"),
+            port=int(os.getenv("DB_PORT", 3306)),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASSWORD"),
+            database=os.getenv("DB_NAME"),
+            ssl_ca=os.getenv("DB_SSL_CA"),
+            ssl_verify_cert=True,
+            ssl_verify_identity=True
+        )
+
+        cursor = connection.cursor()
+
+        # Check whether username or email already exists
+        cursor.execute("""
+            SELECT user_id
+            FROM users
+            WHERE username = %s OR email = %s
+        """, (username, email))
+
+        existing_user = cursor.fetchone()
+
+        if existing_user:
+            cursor.close()
+            connection.close()
+
+            flash("Username or email is already registered.")
+            return redirect(url_for("request_cr_access"))
+
+        password_hash = generate_password_hash(password)
+
+        cursor.execute("""
+            INSERT INTO users
+            (full_name, username, email, `class`, password_hash, role)
+            VALUES (%s, %s, %s, %s, %s, 'USER')
+        """, (
+            full_name,
+            username,
+            email,
+            class_name,
+            password_hash
+        ))
+
+        connection.commit()
+
+        cursor.close()
+        connection.close()
+
+        flash("Your CR access request has been submitted. Please wait for admin approval.")
+        return redirect(url_for("login"))
+
+    return render_template("request_cr_access.html")
+
 
 @app.route("/admin-login", methods = ["GET", "POST"])
 def admin_login():

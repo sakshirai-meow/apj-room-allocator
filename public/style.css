@@ -1274,3 +1274,95 @@ footer .container {
         grid-template-columns: 1fr;
     }
 }
+
+/* CR ACCESS REGISTRATION PAGE */
+
+.register-container {
+    max-width: 520px;
+    margin: 45px auto;
+    padding: 35px;
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 5px 25px rgba(30, 57, 82, 0.07);
+}
+
+.register-container h1 {
+    color: #193b61;
+    margin: 20px 0 10px;
+}
+
+.register-subtitle {
+    color: #7b8999;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+.register-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.register-container label {
+    color: #24364b;
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.register-container input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dce3eb;
+    border-radius: 7px;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.register-container input:focus {
+    outline: none;
+    border-color: #547da5;
+}
+
+.register-button {
+    margin-top: 18px;
+    padding: 13px;
+    background: #193b61;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.register-button:hover {
+    background: #28577f;
+}
+
+.back-link,
+.register-login a {
+    color: #28577f;
+    text-decoration: none;
+}
+
+.register-login {
+    margin-top: 22px;
+    font-size: 13px;
+    text-align: center;
+}
+
+.register-note {
+    margin-top: 18px;
+    color: #7b8999;
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .register-container {
+        margin: 20px 15px;
+        padding: 25px 20px;
+    }
+}

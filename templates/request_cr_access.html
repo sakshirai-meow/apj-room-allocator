@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request CR Access | Room Allocator</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+
+    <div class="register-container">
+
+        <a href="{{ url_for('home') }}" class="back-link">
+            ← Back to Home
+        </a>
+
+        <h1>Request CR Access</h1>
+
+        <p class="register-subtitle">
+            Submit your details to request Class Representative access
+            to the NSUT Room Allocator.
+        </p>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash-message">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('request_cr_access') }}">
+
+            <label for="full_name">Full Name</label>
+            <input type="text" id="full_name" name="full_name"
+                   placeholder="Enter your full name" required>
+
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username"
+                   placeholder="Choose a username" required>
+
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email"
+                   placeholder="Enter your email" required>
+
+            <label for="class">Class / Section</label>
+            <input type="text" id="class" name="class"
+                   placeholder="e.g. ECE-1" required>
+
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password"
+                   placeholder="At least 8 characters"
+                   minlength="8" required>
+
+            <label for="confirm_password">Confirm Password</label>
+            <input type="password" id="confirm_password"
+                   name="confirm_password"
+                   placeholder="Enter your password again" required>
+
+            <button type="submit" class="register-button">
+                Submit Request
+            </button>
+
+        </form>
+
+        <p class="register-login">
+            Already have an approved account?
+            <a href="{{ url_for('login') }}">Log in</a>
+        </p>
+
+        <p class="register-note">
+            Your account will remain pending until an admin approves
+            your CR access request.
+        </p>
+
+    </div>
+
+</body>
+</html>
