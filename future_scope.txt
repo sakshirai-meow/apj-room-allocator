@@ -1,0 +1,10 @@
+ADD A LOGIN AS ADMIN OPTION
+ALLOW EVERYONE TO LOGIN AND ADD IT ALL TO USERS TABLE
+AFTER LOGGING IN AS ADMIN THAT IS ONLY MEE, I SHOULD BE ABLE SEE EVERY ACCOUNT AND SHOULD HAVE THE UI TO CHANGE THEIR DEFAULT ROLE OF STUDENT TO CR
+LIKE FIRST CR ALSO WOULD CREATE AN ACCOUNT AND GET DEFAULT ROLE OF STUDENT AND THEN I FROM ADMIN CHANGE IT AND THENN THEY CN HAVE SUCCESSFUL LOGIN IN LOGIN AS CR
+ALSO ADD FOR ME A WAY TO CHANGE THE APJ-01TO10 SOURCE FILESS SO THAT DATABASE CAN BE UPDATED FROM A NEW SEMESTER
+POINT IS NOT EVEN ME ADMIN SHLD KNOW THE CRs PASSWORDS THEY SHOULD BE ABLE TO CHOOSE IT THEMSELVES ND THEN I JUST STORE IT
+Also update the home page
+Future scope- eventually allow admin to input the new html files for new sem from frontend using html forms & form data
+Thenn home page shld have the contact admin details
+Andd eventually in cancel booking nd reinstate class only the crs who did tht will be able to see only the classes they manipulated not by others, Rn any cr can cancel any cr's booking
