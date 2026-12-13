@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, flash
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import check_password_hash
+from flask_mail import Mail, Message
 import mysql.connector
 from class_management import check_availability, book_slot, cancel_booking, get_confirmed_bookings, cancel_class, get_room_schedule, get_cancelled_classes, reinstate_class
 from datetime import date, timedelta
@@ -13,6 +14,60 @@ load_dotenv()
 from flask import send_from_directory
 
 app = Flask(__name__)
+app.config["MAIL_SERVER"] = "smtp.gmail.com"
+app.config["MAIL_PORT"] = 587
+app.config["MAIL_USE_TLS"] = True
+app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
+app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
+app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_USERNAME")
+
+mail = Mail(app)
+
+def send_decision_email(recipient, decision):
+
+    if decision == "approved":
+        subject = "APJ Room Allocator - CR Application Approved"
+        body = """
+Hello,
+
+Your request for CR access to the APJ Room Allocator
+has been approved.
+
+You can now log in using your CR credentials.
+
+Regards,
+APJ Room Allocator Team
+"""
+
+    elif decision == "rejected":
+        subject = "APJ Room Allocator - CR Application Update"
+        body = """
+We regret to inform you that your request for CR access
+to the APJ Room Allocator could not be approved.
+
+Possible reasons for rejection include:
+
+1. You are not the officially appointed Class Representative
+   for your section.
+2. The email address provided could not be verified.
+3. The information submitted during registration was
+   incorrect or incomplete.
+4. A duplicate application was submitted.
+
+If you believe your application was rejected by mistake,
+please contact the admin for clarification.
+
+Regards,
+APJ Room Allocator Team 
+"""
+
+    message = Message(
+        subject=subject,
+        recipients=[recipient],
+        body=body
+    )
+
+    mail.send(message)
 
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 
@@ -27,10 +82,11 @@ login_manager.login_view = "login"
 
 class User(UserMixin):
 
-    def __init__(self, user_id, username, password_hash):
+    def __init__(self, user_id, username, password_hash, role):
         self.id = user_id
         self.username = username
         self.password_hash = password_hash
+        self.role = role
 
 def get_booking_date_limits():
 
@@ -61,7 +117,7 @@ def load_user(user_id):
     cursor = connection.cursor()
 
     query = """
-    SELECT user_id, username, password_hash
+    SELECT user_id, username, password_hash, role
     FROM users
     WHERE user_id = %s
     """
@@ -73,7 +129,7 @@ def load_user(user_id):
     connection.close()
 
     if record:
-        return User(record[0], record[1], record[2])
+        return User(record[0], record[1], record[2], record[3])
 
     return None
 
@@ -105,7 +161,7 @@ def login():
         cursor = connection.cursor()
 
         query = """
-        SELECT user_id, username, password_hash
+        SELECT user_id, username, password_hash, role
         FROM users
         WHERE username = %s
         """
@@ -115,9 +171,9 @@ def login():
         cursor.close()
         connection.close()
 
-        if record and check_password_hash(record[2], password):
+        if record and record[3] == "CR" and check_password_hash(record[2], password):
 
-            user = User(record[0], record[1], record[2])
+            user = User(record[0], record[1], record[2], record[3])
             login_user(user)
             flash("Login successful! Welcome, " + user.username + ".")
 
@@ -127,6 +183,299 @@ def login():
             flash("Invalid username or password.")
 
     return render_template("login.html")
+
+@app.route("/admin-login", methods = ["GET", "POST"])
+def admin_login():
+
+    if request.method == "POST":
+
+        username = request.form["username"]
+        password = request.form["password"]
+
+        connection = mysql.connector.connect(
+            host=os.getenv("DB_HOST"),
+            port=int(os.getenv("DB_PORT", 3306)),
+            user=os.getenv("DB_USER"),
+            password=os.getenv("DB_PASSWORD"),
+            database=os.getenv("DB_NAME"),
+            ssl_ca=os.getenv("DB_SSL_CA"),
+            ssl_verify_cert=True,
+            ssl_verify_identity=True
+        )
+
+        cursor = connection.cursor()
+        
+        query = """
+        SELECT user_id, username, password_hash, role
+        FROM users
+        WHERE username = %s
+        """
+        cursor.execute(query, (username,))
+        record = cursor.fetchone()
+
+        cursor.close()
+        connection.close()
+
+        if record and record[3] == "admin" and check_password_hash(record[2], password):
+
+            user = User(record[0], record[1], record[2], record[3])
+            login_user(user)
+            flash("Login successful! Welcome, " + user.username + ".")
+
+            return redirect(url_for("admin_dashboard"))
+
+        else:
+            flash("Invalid username or password.")
+
+
+    return render_template("admin_login.html")
+
+@app.route("/admin-dashboard")
+@login_required
+def admin_dashboard():
+
+    if current_user.role != "admin":
+
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    return render_template("admin_dashboard.html")
+
+@app.route("/admin-requests")
+@login_required
+def admin_requests():
+
+    if current_user.role != "admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+    connection = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        port=int(os.getenv("DB_PORT", 3306)),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME"),
+        ssl_ca=os.getenv("DB_SSL_CA"),
+        ssl_verify_cert=True,
+        ssl_verify_identity=True
+    )
+
+    cursor = connection.cursor()
+
+    query = """
+    SELECT user_id, full_name, username, email, class
+    FROM users
+    WHERE role = 'USER'
+    ORDER BY user_id DESC
+    """
+    cursor.execute(query)
+    requests = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_requests.html",
+        requests=requests
+    )
+
+@app.route("/approve-request", methods=["POST"])
+@login_required
+def approve_request():
+
+    if current_user.role != "admin":
+        flash("You are not authorized to perform this action.")
+        return redirect(url_for("home"))
+
+    user_id = request.form["user_id"]
+
+    connection = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        port=int(os.getenv("DB_PORT", 3306)),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME"),
+        ssl_ca=os.getenv("DB_SSL_CA"),
+        ssl_verify_cert=True,
+        ssl_verify_identity=True
+    )
+
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT email FROM users WHERE user_id = %s AND role = 'USER'",
+        (user_id,)
+    )
+
+    record = cursor.fetchone()
+
+    if not record:
+        flash("Request not found or already processed.")
+        cursor.close()
+        connection.close()
+        return redirect(url_for("admin_requests"))
+
+    applicant_email = record[0]
+
+    query = """
+    UPDATE users
+    SET role = 'CR'
+    WHERE user_id = %s AND role = 'USER'
+    """
+
+    cursor.execute(query, (user_id,))
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    try:
+        send_decision_email(applicant_email, "approved")
+        flash("Request approved and approval email sent!")
+    except Exception:
+        app.logger.exception("Approval email failed")
+        flash("Request approved, but the email could not be sent.")
+
+    return redirect(url_for("admin_requests"))
+
+@app.route("/reject-request", methods=["POST"])
+@login_required
+def reject_request():
+
+    if current_user.role != "admin":
+        flash("You are not authorized to perform this action.")
+        return redirect(url_for("home"))
+
+    user_id = request.form["user_id"]
+
+    connection = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        port=int(os.getenv("DB_PORT", 3306)),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME"),
+        ssl_ca=os.getenv("DB_SSL_CA"),
+        ssl_verify_cert=True,
+        ssl_verify_identity=True
+    )
+
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT email FROM users WHERE user_id = %s AND role = 'USER'",
+        (user_id,)
+    )
+
+    record = cursor.fetchone()
+
+    if not record:
+        flash("Request not found or already processed.")
+        cursor.close()
+        connection.close()
+        return redirect(url_for("admin_requests"))
+
+    applicant_email = record[0]
+
+    query = """
+    DELETE FROM users
+    WHERE user_id = %s AND role = 'USER'
+    """
+
+    cursor.execute(query, (user_id,))
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    try:
+        send_decision_email(applicant_email, "rejected")
+        flash("Request rejected and rejection email sent!")
+    except Exception:
+        app.logger.exception("Rejection email failed")
+        flash("Request rejected, but the email could not be sent.")
+
+    return redirect(url_for("admin_requests"))
+
+
+@app.route("/admin-users")
+@login_required
+def admin_users():
+
+    if current_user.role != "admin":
+        flash("You are not authorized to access this page.")
+        return redirect(url_for("home"))
+
+    connection = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        port=int(os.getenv("DB_PORT", 3306)),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME"),
+        ssl_ca=os.getenv("DB_SSL_CA"),
+        ssl_verify_cert=True,
+        ssl_verify_identity=True
+    )
+
+    cursor = connection.cursor()
+
+    query = """
+    SELECT user_id, full_name, username, email, `class`, role
+    FROM users
+    WHERE role = 'CR'
+    ORDER BY user_id DESC
+    """
+
+    cursor.execute(query)
+    users = cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        "admin_users.html",
+        users=users
+    )
+
+@app.route("/delete-user", methods=["POST"])
+@login_required
+def delete_user():
+
+    if current_user.role != "admin":
+        flash("You are not authorized to perform this action.")
+        return redirect(url_for("home"))
+
+    user_id = request.form["user_id"]
+
+    connection = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        port=int(os.getenv("DB_PORT", 3306)),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME"),
+        ssl_ca=os.getenv("DB_SSL_CA"),
+        ssl_verify_cert=True,
+        ssl_verify_identity=True
+    )
+
+    cursor = connection.cursor()
+
+    query = """
+    DELETE FROM users
+    WHERE user_id = %s AND role = 'CR'
+    """
+
+    cursor.execute(query, (user_id,))
+    connection.commit()
+
+    if cursor.rowcount > 0:
+        flash("CR account deleted successfully.")
+    else:
+        flash("User not found or cannot be deleted.")
+
+    cursor.close()
+    connection.close()
+
+    return redirect(url_for("admin_users"))
+
 
 @app.route("/logout")
 @login_required

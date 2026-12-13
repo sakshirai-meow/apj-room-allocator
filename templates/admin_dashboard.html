@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+
+    <h1>Admin Dashboard</h1>
+    <p>Welcome, {{ current_user.username }}!</p>
+
+    <div class="dashboard-options">
+
+        <a href="{{ url_for('admin_requests') }}" class="dashboard-card">
+            <h2>New Requests</h2>
+            <p>View and manage CR access requests.</p>
+        </a>
+
+        <a href="{{ url_for('admin_users') }}" class="dashboard-card">
+            <h2>User Management</h2>
+            <p>View and manage registered users.</p>
+        </a>
+
+        <a href="{{ url_for('cancel_booking_page') }}" class="dashboard-card">
+             <h2>Manage Bookings</h2>
+            <p>View and manage class bookings.</p>
+        </a>
+    </div>
+</body>
+</html>

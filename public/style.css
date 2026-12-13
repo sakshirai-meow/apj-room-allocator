@@ -669,4 +669,71 @@ body:not(.home-page) th {
         overflow-x: auto;
         white-space: nowrap;
     }
+
+      /* FOOTER - MOBILE */
+    footer {
+        padding: 30px 5% 0;
+    }
+
+    footer .container {
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .bottom-bar {
+        flex-direction: column;
+        align-items: center;
+        align-items: flex-start;
+        gap: 8px;
+    }
+}
+/* ---------- FOOTER ---------- */
+
+footer {
+    background: #193b61;
+    color: white;
+    padding: 40px 10% 0;
+}
+
+footer .container {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 100px;
+    padding-bottom: 35px;
+}
+
+.footer-content h3 {
+    margin: 0 0 12px;
+    font-size: 17px;
+    letter-spacing: 1px;
+}
+
+.footer-content p,
+.footer-content a {
+    margin: 0;
+    color: #c5d5e5;
+    font-size: 15px;
+}
+
+.footer-content a:hover {
+    color: white;
+    text-decoration: underline;
+}
+
+.bottom-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    padding: 18px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.bottom-bar p {
+    margin: 0;
+    color: #aebfd0;
+    font-size: 13px;
 }

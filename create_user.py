@@ -20,7 +20,7 @@ cursor = connection.cursor()
 
 while True:
 
-    print("\n--- Create CR Account ---")
+    print("Admin account creation")
 
     username = input("Enter username: ")
     password = input("Enter password: ")
@@ -28,15 +28,14 @@ while True:
     password_hash = generate_password_hash(password)
 
     query = """
-    INSERT INTO users (username, password_hash)
-    VALUES (%s, %s)
+    INSERT INTO users (username, password_hash, role)
+    VALUES (%s, %s, %s)
     """
 
     try:
-        cursor.execute(query, (username, password_hash))
+        cursor.execute(query, (username, password_hash, "admin"))
         connection.commit()
-
-        print("CR account created successfully!")
+        print("Admin account created successfully!")
 
     except mysql.connector.Error as error:
         connection.rollback()
